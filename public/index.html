@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fishers - Волинський рибальський портал: водойми, карта виловів, журнал, погода</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+
+<body>
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <div class="strip-region">
+        Регіон: <strong>Волинська область</strong> · Басейни Стиру, Прип’яті, Турії та Шацьких озер
+      </div>
+      <div class="mode-switcher" role="group" aria-label="Режим відображення">
+        <button type="button" class="mode-btn active" data-mode="standard">Звичайний</button>
+        <button type="button" class="mode-btn" data-mode="senior">Великий шрифт</button>
+        <button type="button" class="mode-btn" data-mode="beginner">Підказки початківцям</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#locations" class="brand-block" data-nav="locations">
+        <svg class="brand-emblem" viewBox="0 0 44 44" width="42" height="42" aria-hidden="true">
+          <rect x="2" y="2" width="40" height="40" rx="4" fill="#173a2c" stroke="#9c5616" stroke-width="1.5" />
+          <path d="M8 24 Q15 18 22 24 T36 24" fill="none" stroke="#e8dfc8" stroke-width="2" />
+          <path d="M8 31 Q15 25 22 31 T36 31" fill="none" stroke="#a6c4b5" stroke-width="1.6" />
+          <path d="M13 15 L22 10 L31 15" fill="none" stroke="#d99b43" stroke-width="2" />
+        </svg>
+        <div>
+          <span class="brand-title">Fishers · Волинь</span>
+          <span class="brand-sub">Довідник водойм, журнал уловів та аналітика кльову</span>
+        </div>
+      </a>
+
+      <div class="auth-bar" id="authBar">
+        <span class="text-muted small">Перевірка сесії...</span>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Основна навігація">
+      <div class="container nav-inner">
+        <a href="#locations" class="nav-link active" data-nav="locations">Водойми Волині</a>
+        <a href="#map" class="nav-link" data-nav="map">Карта виловів</a>
+        <a href="#journal" class="nav-link" data-nav="journal">Журнал уловів</a>
+        <a href="#weather" class="nav-link" data-nav="weather">Погода та тиск</a>
+        <a href="#library" class="nav-link" data-nav="library">Довідник риби</a>
+        <button type="button" id="quickLogHeaderBtn" class="btn btn-accent btn-sm nav-cta">
+          + Записати улов
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-content" id="appRoot">
+    <p class="loading-box">Завантаження даних платформи...</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Fishers · Волинь</strong> - регіональний вебпортал для планування риболовлі, обліку виловів та аналізу
+        погодних умов у Волинській області.
+      </div>
+      <div class="footer-note">
+        Перед поїздкою звіряйте актуальні накази Державного агентства меліорації та рибного господарства у Волинській
+        області щодо нерестових заборон, зимувальних ям і прикордонних/безпекових вимог.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Auth Modal (Login & Registration) -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Вхід до облікового запису</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="closeAuthModalBtn">Закрити</button>
+      </div>
+
+      <div class="auth-tabs mb-sm">
+        <button type="button" class="auth-tab-btn active" id="tabLoginBtn">Вхід</button>
+        <button type="button" class="auth-tab-btn" id="tabRegisterBtn">Реєстрація</button>
+      </div>
+
+      <form id="loginForm" class="stack-form">
+        <label class="field">
+          <span>Електронна пошта</span>
+          <input type="email" name="email" id="loginEmail" required placeholder="oleksandr@volynfish.ua" />
+        </label>
+        <label class="field">
+          <span>Пароль</span>
+          <input type="password" name="password" id="loginPassword" required placeholder="Мінімум 6 символів" />
+        </label>
+        <div id="loginError" class="alert alert-error hidden"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Увійти</button>
+          <button type="button" class="btn btn-outline btn-sm" id="fillDemoLoginBtn">Заповнити тестовий акаунт</button>
+        </div>
+      </form>
+
+      <form id="registerForm" class="stack-form hidden">
+        <label class="field">
+          <span>Ім’я або позивний рибалки</span>
+          <input type="text" name="display_name" required minlength="2" placeholder="Наприклад: Тарас К." />
+        </label>
+        <label class="field">
+          <span>Електронна пошта</span>
+          <input type="email" name="email" required placeholder="taras@example.ua" />
+        </label>
+        <label class="field">
+          <span>Пароль (мінімум 6 символів)</span>
+          <input type="password" name="password" required minlength="6" />
+        </label>
+        <div id="registerError" class="alert alert-error hidden"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Створити акаунт</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Friends / Account Modal -->
+  <div id="accountModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="accountModalTitle">
+    <div class="modal-panel" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 id="accountModalTitle">Кабінет рибалки та коло друзів</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="closeAccountModalBtn">Закрити</button>
+      </div>
+      <div id="accountModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Quick Catch Modal -->
+  <div id="quickCatchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="quickCatchTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="quickCatchTitle">Швидкий запис улову</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="closeQuickCatchBtn">Закрити</button>
+      </div>
+      <form id="quickCatchForm" class="stack-form">
+        <div class="beginner-hint">
+          Підказка: оберіть водойму та вид риби, вкажіть орієнтовну вагу і рівень приватності точки на карті.
+        </div>
+
+        <label class="field">
+          <span>Водойма</span>
+          <select name="location_id" id="qcLocation" required></select>
+        </label>
+
+        <div class="field">
+          <span>Вид риби (швидкий вибір або введіть вручну)</span>
+          <div class="chip-grid" id="qcSpeciesChips"></div>
+          <input type="text" name="species_name" id="qcSpeciesInput" placeholder="Наприклад: Карась сріблястий"
+            required />
+        </div>
+
+        <div class="form-row">
+          <label class="field">
+            <span>Вага (кг)</span>
+            <input type="number" name="weight_kg" step="0.05" min="0.05" value="0.8" required />
+          </label>
+          <label class="field">
+            <span>Кількість (шт.)</span>
+            <input type="number" name="count" min="1" value="1" required />
+          </label>
+          <label class="field">
+            <span>Довжина (см, необов’язково)</span>
+            <input type="number" name="length_cm" min="5" placeholder="Напр. 25" />
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label class="field">
+            <span>Приманка / насадка</span>
+            <input type="text" name="bait" id="qcBait" value="Черв’як" required />
+          </label>
+          <label class="field">
+            <span>Снасть</span>
+            <select name="tackle">
+              <option value="Фідер">Фідер</option>
+              <option value="Поплавок">Поплавок</option>
+              <option value="Спінінг">Спінінг</option>
+              <option value="Донка">Донка</option>
+              <option value="Коропова">Коропова</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label class="field">
+            <span>Приватність точки на карті</span>
+            <select name="privacy">
+              <option value="public">Публічна точка (точні координати)</option>
+              <option value="zone">Наближена зона (радіус ~400 м)</option>
+              <option value="friends">Лише для друзів</option>
+              <option value="private">Приватна точка (лише я)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Фото улову (необов’язково)</span>
+            <input type="file" name="photo" accept="image/*" />
+          </label>
+        </div>
+
+        <details class="advanced-details">
+          <summary>Додаткові умови (глибина, тиск, примітка)</summary>
+          <div class="form-row mt-sm">
+            <label class="field">
+              <span>Глибина (м)</span>
+              <input type="number" name="depth_m" step="0.1" min="0.2" placeholder="2.0" />
+            </label>
+            <label class="field">
+              <span>Джерело глибини</span>
+              <select name="depth_source">
+                <option value="оцінка">Оцінка</option>
+                <option value="вимір">Реальний вимір</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Тиск (мм рт. ст.)</span>
+              <input type="number" name="pressure_mmhg" value="749" min="710" max="785" />
+            </label>
+          </div>
+          <label class="field mt-sm">
+            <span>Нотатка з виїзду</span>
+            <textarea name="notes" rows="2" placeholder="Погодні деталі, точка закидання..."></textarea>
+          </label>
+        </details>
+
+        <div id="qcError" class="alert alert-error hidden"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Зберегти улов</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "fishers-volyn-platform",
+  "version": "1.0.0",
+  "description": "Волинський рибальський портал Fishers: каталог водойм області, карта виловів, журнал, аналітика погоди та тиску.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0"
+  }
+}
